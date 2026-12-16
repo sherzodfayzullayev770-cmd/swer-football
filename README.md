@@ -1,10 +1,10 @@
 # SWER Football — 3D futbol (brauzer)
 
-SWER Football — brauzerda ishlaydigan 3D futbol o'yini. Three.js bilan yozilgan, tashqi fayllarsiz ishlaydi (Three.js loyihaga birga keladi). Telefon va kompyuter uchun mos.
+SWER Football — brauzerda ishlaydigan 3D futbol o'yini. Three.js bilan yozilgan. Telefon va kompyuter uchun mos.
 
 ## Ishga tushirish
 - `index.html` ni brauzerda oching (yoki GitHub Pages linkidan foydalaning).
-- Internet kerak emas: `vendor/three.module.min.js` loyihada bor.
+- Three.js CDN orqali yuklanadi (internet kerak).
 
 ## Boshqaruv
 - **Telefon:** chapda joystick (harakat), o'ngda tugmalar: PAS, ZARBA (ushlab turib kuch yig'ish), SPRINT, TO'SISH.
