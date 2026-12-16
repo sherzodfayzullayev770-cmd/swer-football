@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050b18">
+  <meta name="description" content="SWER Football — brauzerda 3D futbol o'yini. Telefon va kompyuter uchun.">
+  <title>SWER Football — 3D Futbol</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1b3a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23f8fafc'/%3E%3Cpath d='M32 23l8 6-3 10H27l-3-10z' fill='%230b1730'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="SWER Football 3D maydoni"></canvas>
+    <div id="vignette"></div>
+
+    <!-- O'yin HUD -->
+    <div id="hud" class="hidden">
+      <div class="scoreboard" aria-live="polite">
+        <div class="sb-team home"><span class="sb-dot" id="homeDot"></span><span class="sb-name" id="homeName">Sherzod FC</span></div>
+        <div class="sb-score"><span id="scoreHome">0</span><span class="sb-sep">:</span><span id="scoreAway">0</span></div>
+        <div class="sb-team away"><span class="sb-name" id="awayName">Toshkent</span><span class="sb-dot" id="awayDot"></span></div>
+        <div class="sb-clock"><span id="clock">01:30</span><span class="sb-half" id="halfLabel">1-TAYM</span></div>
+      </div>
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="Ovozni o'chirish/yqish" title="Ovoz">🔊</button>
+      <div id="powerWrap" aria-hidden="true">
+        <span class="power-label">KUCH</span>
+        <div class="power-track"><div id="powerFill"></div></div>
+      </div>
+      <div id="toast" class="toast"></div>
+      <div id="goalOverlay" class="hidden">
+        <div class="goal-text">GOOL!</div>
+        <div id="goalSub"></div>
+      </div>
+      <div id="hint" class="hint">WASD / strelkalar — harakat &nbsp;·&nbsp; J — pas &nbsp;·&nbsp; K — zarba (ushlab turing) &nbsp;·&nbsp; Shift — sprint &nbsp;·&nbsp; L — to'sish</div>
+    </div>
+
+    <!-- Boshqaruv (telefon va sichqoncha) -->
+    <div id="controls" class="hidden">
+      <div id="stickZone" class="stick-zone" aria-label="Harakat joysticki">
+        <div class="stick-base" id="stickBase">
+          <span class="stick-arrow up">▲</span>
+          <span class="stick-arrow down">▼</span>
+          <span class="stick-arrow left">◀</span>
+          <span class="stick-arrow right">▶</span>
+          <div id="stickKnob" class="stick-knob"></div>
+        </div>
+        <span class="zone-label">HARAKAT</span>
+      </div>
+      <div id="actions" class="actions">
+        <button class="act act-tackle" id="btnTackle" type="button" aria-label="To'sish">
+          <span class="act-label">TO'SISH</span><span class="act-key">L</span>
+        </button>
+        <button class="act act-sprint" id="btnSprint" type="button" aria-label="Sprint">
+          <span class="act-label">SPRINT</span><span class="act-key">Shift</span>
+        </button>
+        <button class="act act-pass" id="btnPass" type="button" aria-label="Pas">
+          <span class="act-label">PAS</span><span class="act-key">J</span>
+        </button>
+        <button class="act act-shoot" id="btnShoot" type="button" aria-label="Zarba">
+          <span class="act-icon">⚽</span><span class="act-label">ZARBA</span><span class="act-sub">ushlab tur</span><span class="act-key">K</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Boshlash ekrani -->
+    <div id="startScreen" class="overlay start-screen">
+      <div class="start-card">
+        <div class="brand">
+          <div class="brand-badge">3D</div>
+          <h1><span class="brand-swer">SWER</span><span class="brand-football">FOOTBALL</span></h1>
+          <p class="brand-tag">Maydonga chiq. Darvozaga ur. G'olib bo'l.</p>
+        </div>
+
+        <section class="pick-section">
+          <div class="section-head"><span class="step-num">1</span><h2>Jamoangizni tanlang</h2></div>
+          <div id="teamGrid" class="team-grid"></div>
+        </section>
+
+        <section class="pick-section compact">
+          <div class="section-head"><span class="step-num">2</span><h2>Qiyinlik va taym vaqti</h2></div>
+          <div class="option-rows">
+            <div class="seg" id="difficultySeg" role="group" aria-label="Qiyinlik darajasi">
+              <button type="button" data-diff="easy" class="seg-btn">Oson</button>
+              <button type="button" data-diff="normal" class="seg-btn active">O'rta</button>
+              <button type="button" data-diff="hard" class="seg-btn">Qiyin</button>
+            </div>
+            <div class="seg" id="durationSeg" role="group" aria-label="Taym davomiyligi">
+              <button type="button" data-dur="60" class="seg-btn">60 s</button>
+              <button type="button" data-dur="90" class="seg-btn active">90 s</button>
+              <button type="button" data-dur="120" class="seg-btn">120 s</button>
+            </div>
+          </div>
+        </section>
+
+        <button id="startBtn" class="btn-primary" type="button">
+          <span>O'YINNI BOSHLASH</span><span class="btn-arrow">▶</span>
+        </button>
+        <p class="start-note">6 ga 6 &nbsp;·&nbsp; 2 taym &nbsp;·&nbsp; <span id="opponentNote">Raqib: Toshkent</span></p>
+        <p class="mobile-hint">📱 Telefonda chapda joystick, o'ngda tugmalar. Yonburib o'ynash qulayroq.</p>
+      </div>
+      <p class="credit">SHERZOD FAYZULLAYEV CREATED</p>
+    </div>
+
+    <!-- Tanaffus -->
+    <div id="halfOverlay" class="overlay modal hidden">
+      <div class="modal-card">
+        <div class="modal-kicker">Tanaffus</div>
+        <h2 class="modal-title">1-TAYM TUGADI</h2>
+        <div class="modal-score">
+          <span class="ms-team" id="halfHomeName">Sherzod FC</span>
+          <span class="ms-num"><b id="halfScoreH">0</b><i>:</i><b id="halfScoreA">0</b></span>
+          <span class="ms-team" id="halfAwayName">Toshkent</span>
+        </div>
+        <p class="modal-text" id="halfText">Ikkinchi taym oldidan kuchingizni yig'ing.</p>
+        <button id="secondHalfBtn" class="btn-primary" type="button"><span>2-TAYMNI BOSHLASH</span><span class="btn-arrow">▶</span></button>
+      </div>
+    </div>
+
+    <!-- O'yin yakuni -->
+    <div id="fullOverlay" class="overlay modal hidden">
+      <div class="modal-card result-card">
+        <div class="modal-kicker">Yakuniy hushtak</div>
+        <h2 class="modal-title result-title" id="resultTitle">Siz g'olib bo'ldingiz!</h2>
+        <p class="modal-text" id="resultSub">Ajoyib o'yin!</p>
+        <div class="modal-score">
+          <span class="ms-team" id="fullHomeName">Sherzod FC</span>
+          <span class="ms-num"><b id="fullScoreH">0</b><i>:</i><b id="fullScoreA">0</b></span>
+          <span class="ms-team" id="fullAwayName">Toshkent</span>
+        </div>
+        <div class="result-actions">
+          <button id="replayBtn" class="btn-primary" type="button"><span>QAYTA O'YNASH</span><span class="btn-arrow">↻</span></button>
+          <button id="menuBtn" class="btn-secondary" type="button">BOSH MENYU</button>
+        </div>
+        <p class="credit credit-small">SHERZOD FAYZULLAYEV CREATED</p>
+      </div>
+    </div>
+
+    <!-- Yuklanish / xato -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <span>Stadion tayyorlanmoqda...</span>
+    </div>
+    <div id="fatal" class="fatal hidden"></div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
