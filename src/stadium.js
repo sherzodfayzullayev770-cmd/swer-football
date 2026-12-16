@@ -49,10 +49,12 @@ function makeGrassTexture() {
       ctx.fillStyle = g;
       ctx.fillRect(x0, 0, w / bands + 1, h);
     }
+    // Subtle mowing lines across
     ctx.globalAlpha = 0.05;
     ctx.fillStyle = '#ffffff';
     for (let y = 0; y < h; y += 8) ctx.fillRect(0, y, w, 2);
     ctx.globalAlpha = 1;
+    // Grass speckles
     for (let i = 0; i < 9000; i++) {
       const x = Math.random() * w;
       const y = Math.random() * h;
@@ -60,6 +62,7 @@ function makeGrassTexture() {
       ctx.fillStyle = bright ? 'rgba(160,255,180,0.09)' : 'rgba(0,40,10,0.12)';
       ctx.fillRect(x, y, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5);
     }
+    // Slight vignette at edges
     const vg = ctx.createLinearGradient(0, 0, 0, h);
     vg.addColorStop(0, 'rgba(0,0,0,0.10)');
     vg.addColorStop(0.12, 'rgba(0,0,0,0)');
@@ -78,6 +81,7 @@ function makeBoardTexture(text, c1, c2, dark = '#050b18') {
     bg.addColorStop(1, dark);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
+    // LED diagonal accents
     ctx.globalAlpha = 0.18;
     for (let i = -h; i < w; i += 42) {
       ctx.fillStyle = i % 84 === 0 ? c1 : c2;
@@ -90,6 +94,7 @@ function makeBoardTexture(text, c1, c2, dark = '#050b18') {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    // LED pixel lines
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 1.5);
     ctx.textAlign = 'center';
@@ -134,6 +139,7 @@ export function buildStadium(scene) {
   root.name = 'stadium';
   scene.add(root);
 
+  // ---------- Sky dome ----------
   const skyGeo = new THREE.SphereGeometry(240, 28, 16);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -159,6 +165,7 @@ export function buildStadium(scene) {
   sky.renderOrder = -10;
   root.add(sky);
 
+  // Stars
   {
     const n = 420;
     const pos = new Float32Array(n * 3);
@@ -177,6 +184,7 @@ export function buildStadium(scene) {
     root.add(stars);
   }
 
+  // ---------- Ground around the pitch ----------
   const surround = new THREE.Mesh(
     new THREE.PlaneGeometry(190, 140),
     new THREE.MeshStandardMaterial({ color: '#0a162b', roughness: 0.95, metalness: 0.05 })
@@ -186,6 +194,7 @@ export function buildStadium(scene) {
   surround.receiveShadow = true;
   root.add(surround);
 
+  // Inner apron (dark track around the grass)
   const apron = new THREE.Mesh(
     new THREE.PlaneGeometry(96, 68),
     new THREE.MeshStandardMaterial({ color: '#12233f', roughness: 0.9 })
@@ -195,6 +204,7 @@ export function buildStadium(scene) {
   apron.receiveShadow = true;
   root.add(apron);
 
+  // ---------- Pitch ----------
   const grassTex = makeGrassTexture();
   grassTex.wrapS = THREE.ClampToEdgeWrapping;
   grassTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -207,6 +217,7 @@ export function buildStadium(scene) {
   grass.receiveShadow = true;
   root.add(grass);
 
+  // ---------- Pitch lines ----------
   const lineMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.55, emissive: '#ffffff', emissiveIntensity: 0.16 });
   const lineGeos = [];
   const LW = 0.16;
@@ -223,10 +234,12 @@ export function buildStadium(scene) {
     g.applyMatrix4(m);
     lineGeos.push(g);
   };
+  // Outer boundary
   lineBox(-HX, -HZ, HX, -HZ);
   lineBox(-HX, HZ, HX, HZ);
   lineBox(-HX, -HZ, -HX, HZ);
   lineBox(HX, -HZ, HX, HZ);
+  // Halfway line
   lineBox(0, -HZ, 0, HZ);
 
   const spot = (x, z, r = 0.2) => {
@@ -246,8 +259,8 @@ export function buildStadium(scene) {
 
   for (const side of [-1, 1]) {
     const gx = side * HX;
-    const bx = gx - side * FIELD.boxDepth;
-    const sx = gx - side * FIELD.sixDepth;
+    const bx = gx - side * FIELD.boxDepth; // penalty box line
+    const sx = gx - side * FIELD.sixDepth; // six-yard line
     lineBox(bx, -FIELD.boxHalfWidth, bx, FIELD.boxHalfWidth);
     lineBox(gx, -FIELD.boxHalfWidth, bx, -FIELD.boxHalfWidth);
     lineBox(gx, FIELD.boxHalfWidth, bx, FIELD.boxHalfWidth);
@@ -256,14 +269,17 @@ export function buildStadium(scene) {
     lineBox(gx, FIELD.sixHalfWidth, sx, FIELD.sixHalfWidth);
     const px = gx - side * FIELD.penaltySpot;
     spot(px, 0, 0.2);
+    // Penalty arc (outside the box)
     if (side > 0) ring(px, 0, 5.82, 5.98, 32, -1.08, 2.16);
     else ring(px, 0, 5.82, 5.98, 32, Math.PI - 1.08, 2.16);
   }
 
+  // Corner arcs
   const cornerDefs = [
     [-HX, -HZ, 0], [HX, -HZ, Math.PI / 2], [HX, HZ, Math.PI], [-HX, HZ, -Math.PI / 2],
   ];
   for (const [cx, cz, start] of cornerDefs) {
+    // quarter ring facing inward
     let a0 = start;
     if (cx < 0 && cz < 0) a0 = 0;
     else if (cx > 0 && cz < 0) a0 = Math.PI / 2;
@@ -282,6 +298,7 @@ export function buildStadium(scene) {
     root.add(linesMesh);
   }
 
+  // ---------- Goals ----------
   const postMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25, metalness: 0.35, emissive: '#cfe6ff', emissiveIntensity: 0.12 });
   const backMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.5, metalness: 0.2 });
   const netMat = new THREE.LineBasicMaterial({ color: '#e2f1ff', transparent: true, opacity: 0.6, depthWrite: false });
@@ -302,29 +319,37 @@ export function buildStadium(scene) {
     const gx = side * HX;
     const bx = gx + side * GD;
     const backTop = GH * 0.72;
+    // Front frame
     addBar(goal, postMat, gx, 0, -GW, gx, GH, -GW, 0.12);
     addBar(goal, postMat, gx, 0, GW, gx, GH, GW, 0.12);
     addBar(goal, postMat, gx, GH, -GW - 0.1, gx, GH, GW + 0.1, 0.12);
+    // Back frame
     addBar(goal, backMat, bx, 0, -GW, bx, backTop, -GW, 0.07);
     addBar(goal, backMat, bx, 0, GW, bx, backTop, GW, 0.07);
     addBar(goal, backMat, bx, backTop, -GW, bx, backTop, GW, 0.07);
     addBar(goal, backMat, gx, 0.05, -GW, bx, 0.05, -GW, 0.06);
     addBar(goal, backMat, gx, 0.05, GW, bx, 0.05, GW, 0.06);
     addBar(goal, backMat, bx, 0.05, -GW, bx, 0.05, GW, 0.06);
+    // Net grid
     const pts = [];
     const seg = (x1, y1, z1, x2, y2, z2) => pts.push(x1, y1, z1, x2, y2, z2);
     const zStep = 0.46;
     const yStep = 0.34;
+    // back net
     for (let z = -GW; z <= GW + 0.001; z += zStep) seg(bx, 0.05, z, bx, backTop, z);
     for (let y = 0.05; y <= backTop + 0.001; y += yStep) seg(bx, y, -GW, bx, y, GW);
+    // roof net
+    for (let z = -GW; z <= GW + 0.001; z += zStep) {
+      seg(gx, GH, z, bx, backTop, z);
+    }
     const roofSteps = 7;
-    for (let z = -GW; z <= GW + 0.001; z += zStep) seg(gx, GH, z, bx, backTop, z);
     for (let i = 0; i <= roofSteps; i++) {
       const t = i / roofSteps;
       const x = gx + (bx - gx) * t;
       const y = GH + (backTop - GH) * t;
       seg(x, y, -GW, x, y, GW);
     }
+    // side nets
     for (const z of [-GW, GW]) {
       for (let i = 0; i <= roofSteps; i++) {
         const t = i / roofSteps;
@@ -344,6 +369,7 @@ export function buildStadium(scene) {
     root.add(goal);
   }
 
+  // ---------- Advertising boards ----------
   const boardDefs = [
     ['SWER FOOTBALL', '#22d3ee', '#f7253b'],
     ['SHERZOD FC', '#ffd23f', '#f7253b'],
@@ -377,6 +403,7 @@ export function buildStadium(scene) {
     const backings = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color: '#081120', roughness: 0.7 }));
     root.add(backings);
   }
+  // Boards behind goals
   const goalBoardDefs = [
     ['SWER ARENA', '#67e8f9', '#0ea5e9'],
     ['FAIR PLAY', '#fde047', '#f59e0b'],
@@ -393,17 +420,20 @@ export function buildStadium(scene) {
     }
   }
 
+  // ---------- Stands ----------
   const stepMatA = new THREE.MeshStandardMaterial({ color: '#182a47', roughness: 0.9 });
   const stepMatB = new THREE.MeshStandardMaterial({ color: '#0f1e36', roughness: 0.9 });
   const frontWallMat = new THREE.MeshStandardMaterial({ color: '#0b1528', roughness: 0.85, metalness: 0.1 });
 
   const fanPalette = ['#f7253b', '#ffd23f', '#ffffff', '#1f7aff', '#7dd3fc', '#7c3aed', '#22d3ee', '#f97316', '#e11d48', '#facc15', '#e2e8f0', '#0ea5e9', '#fb7185', '#a3e635'];
   const standDefs = [
+    // { origin, along: 'x'|'z', dir: vector step back, width, rows, depth, stepH, facing }
     { axis: 'x', centerX: 0, startZ: -(HZ + 5.4), back: -1, width: 90, rows: 8, depth: 1.5, stepH: 0.62, frontZ: -(HZ + 5.4) },
     { axis: 'z', centerZ: 0, startX: -(HX + 6.2), back: -1, width: 54, rows: 7, depth: 1.45, stepH: 0.64 },
     { axis: 'z', centerZ: 0, startX: HX + 6.2, back: 1, width: 54, rows: 7, depth: 1.45, stepH: 0.64 },
   ];
 
+  // Compute fan positions first
   const fanSpots = [];
   for (const st of standDefs) {
     for (let r = 0; r < st.rows; r++) {
@@ -457,6 +487,7 @@ export function buildStadium(scene) {
     root.add(mesh);
   }
 
+  // Spectators via InstancedMesh
   {
     const fanGeo = new THREE.SphereGeometry(0.3, 6, 4);
     const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
@@ -472,6 +503,7 @@ export function buildStadium(scene) {
       dummy.updateMatrix();
       fans.setMatrixAt(i, dummy.matrix);
       color.set(fanPalette[Math.floor(Math.random() * fanPalette.length)]);
+      // slight brightness variance
       color.offsetHSL((Math.random() - 0.5) * 0.03, 0, (Math.random() - 0.5) * 0.12);
       fans.setColorAt(i, color);
     }
@@ -480,6 +512,7 @@ export function buildStadium(scene) {
     root.add(fans);
   }
 
+  // Far stand roof + glowing strip + big stadium sign
   {
     const roof = new THREE.Mesh(
       new THREE.BoxGeometry(94, 0.5, 10),
@@ -488,6 +521,7 @@ export function buildStadium(scene) {
     roof.position.set(0, 8.9, -(HZ + 5.4) - 11.5);
     roof.rotation.x = 0.06;
     root.add(roof);
+    // Roof support pillars
     const pillarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.6, metalness: 0.4 });
     const pillarGeos = [];
     for (const px of [-38, -19, 0, 19, 38]) {
@@ -535,6 +569,7 @@ export function buildStadium(scene) {
     sign.position.set(0, 6.75, -(HZ + 5.4) - 0.9);
     root.add(sign);
 
+    // Team banners on stand rails
     const bannerDefs = [
       ['SHERZOD FC', '#f7253b', -26], ['TOSHKENT', '#1f7aff', 26],
     ];
@@ -561,6 +596,7 @@ export function buildStadium(scene) {
     }
   }
 
+  // ---------- Floodlight towers ----------
   const glowTex = makeGlowTexture();
   const towerMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.55, metalness: 0.5 });
   const lampMat = new THREE.MeshBasicMaterial({ color: '#fff8dc', toneMapped: false });
@@ -601,6 +637,7 @@ export function buildStadium(scene) {
     root.add(mesh);
   }
 
+  // ---------- Lights ----------
   const hemi = new THREE.HemisphereLight('#bfe3ff', '#1c5b32', 1.05);
   scene.add(hemi);
 
