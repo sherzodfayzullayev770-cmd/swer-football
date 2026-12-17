@@ -564,9 +564,6 @@ function setupActionButtons() {
   bindHoldButton($('btnPass'), () => {
     if (app.view === 'match' && app.sim && app.sim.state === 'playing') input.passQueued = true;
   }, () => {});
-  bindHoldButton($('btnTackle'), () => {
-    if (app.view === 'match' && app.sim && app.sim.state === 'playing') input.tackleQueued = true;
-  }, () => {});
 }
 
 function setupKeyboard() {
@@ -585,7 +582,7 @@ function setupKeyboard() {
     if (e.code === 'KeyJ') {
       if (app.sim && app.sim.state === 'playing') input.passQueued = true;
     } else if (e.code === 'KeyL') {
-      if (app.sim && app.sim.state === 'playing') input.tackleQueued = true;
+      input.keySprint = true;
     } else if (e.code === 'KeyK') {
       input.keyShoot = true;
     } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -596,6 +593,7 @@ function setupKeyboard() {
     if (!handled.has(e.code)) return;
     input.keys.delete(e.code);
     if (e.code === 'KeyK') input.keyShoot = false;
+    if (e.code === 'KeyL') input.keySprint = false;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keySprint = false;
   });
 }
@@ -690,7 +688,14 @@ function updateHud() {
   const shootBtn = $('btnShoot');
   if (shootBtn) shootBtn.classList.toggle('charging', charging);
   const sprintBtn = $('btnSprint');
-  if (sprintBtn) sprintBtn.classList.toggle('charging', !!(input.keySprint || input.touchSprint) && sim.state === 'playing');
+  if (sprintBtn) {
+    sprintBtn.classList.toggle('charging', !!(input.keySprint || input.touchSprint) && sim.state === 'playing');
+    const owner = sim.ball.owner;
+    const pressing = !!(sim.state === 'playing' && owner && owner.team !== 0);
+    sprintBtn.classList.toggle('press', pressing);
+    const label = sprintBtn.querySelector('.act-label');
+    if (label) label.textContent = pressing ? 'PRESS' : 'SPRINT';
+  }
 }
 
 function showToast(text) {
