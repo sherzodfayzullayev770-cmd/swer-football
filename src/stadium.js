@@ -55,7 +55,7 @@ function makeGrassTexture(lowDetail = false) {
     for (let y = 0; y < h; y += 8) ctx.fillRect(0, y, w, 2);
     ctx.globalAlpha = 1;
     // Grass speckles
-    for (let i = 0; i < (lowDetail ? 300 : 1500); i++) {
+    for (let i = 0; i < (lowDetail ? 150 : 1500); i++) {
       const x = Math.random() * w;
       const y = Math.random() * h;
       const bright = Math.random() > 0.5;
@@ -141,7 +141,7 @@ export function buildStadium(scene, opts = {}) {
   scene.add(root);
 
   // ---------- Sky dome ----------
-  const skyGeo = new THREE.SphereGeometry(240, lowDetail ? 6 : 16, lowDetail ? 3 : 8);
+  const skyGeo = new THREE.SphereGeometry(240, lowDetail ? 4 : 16, lowDetail ? 2 : 8);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -166,9 +166,9 @@ export function buildStadium(scene, opts = {}) {
   sky.renderOrder = -10;
   root.add(sky);
 
-  // Stars
-  {
-    const n = lowDetail ? 12 : 120;
+  // Stars (mobile'da o'chirilgan)
+  if (!lowDetail) {
+    const n = 120;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const th = Math.random() * Math.PI * 2;
