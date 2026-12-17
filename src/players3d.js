@@ -194,12 +194,12 @@ export function createPlayerVisual(p, team) {
   neck.position.set(0, 1.60, 0);
   body.add(neck);
 
-  const head = new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.25, LOW_DETAIL ? 4 : 5, LOW_DETAIL ? 2 : 3)), skinMat);
+  const head = new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.25, LOW_DETAIL ? 3 : 4, LOW_DETAIL ? 2 : 3)), skinMat);
   head.position.set(0, 1.92, 0);
   head.castShadow = true;
   body.add(head);
 
-  const hair = new THREE.Mesh(G('hair', () => new THREE.SphereGeometry(0.26, LOW_DETAIL ? 4 : 5, LOW_DETAIL ? 2 : 3, 0, Math.PI * 2, 0, Math.PI * 0.6)), hairMat);
+  const hair = new THREE.Mesh(G('hair', () => new THREE.SphereGeometry(0.26, LOW_DETAIL ? 3 : 4, LOW_DETAIL ? 2 : 3, 0, Math.PI * 2, 0, Math.PI * 0.6)), hairMat);
   hair.position.set(0, 1.96, 0.02);
   body.add(hair);
 
@@ -335,7 +335,7 @@ export function updatePlayerVisual(m, p, ball, time, dt, isActive) {
 
 export function createBallVisual() {
   const group = new THREE.Group();
-  const geo = new THREE.SphereGeometry(FIELD.ballRadius, LOW_DETAIL ? 8 : 10, LOW_DETAIL ? 5 : 6);
+  const geo = new THREE.SphereGeometry(FIELD.ballRadius, LOW_DETAIL ? 6 : 8, LOW_DETAIL ? 4 : 5);
   const mat = new THREE.MeshStandardMaterial({ map: makeBallTexture(), roughness: 0.45, metalness: 0.05 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
@@ -380,7 +380,7 @@ export function createPassMarker() {
   group.add(ring);
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(0.16, 0.3, 3),
-    new THREE.MeshStandardMaterial({ color: '#facc15', transparent: true, opacity: 0.9 })
+    new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.9 })
   );
   cone.position.y = 2.6;
   group.add(cone);
