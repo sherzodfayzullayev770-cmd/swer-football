@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FIELD } from './sim.js';
 
 const TAU = Math.PI * 2;
+const LOW_DETAIL = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(hover: none), (pointer: coarse)').matches : false;
 
 function makeCanvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
@@ -193,21 +194,21 @@ export function createPlayerVisual(p, team) {
   neck.position.set(0, 1.60, 0);
   body.add(neck);
 
-  const head = new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.25, 5, 3)), skinMat);
+  const head = new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.25, LOW_DETAIL ? 4 : 5, LOW_DETAIL ? 2 : 3)), skinMat);
   head.position.set(0, 1.92, 0);
   head.castShadow = true;
   body.add(head);
 
-  const hair = new THREE.Mesh(G('hair', () => new THREE.SphereGeometry(0.26, 5, 3, 0, Math.PI * 2, 0, Math.PI * 0.6)), hairMat);
+  const hair = new THREE.Mesh(G('hair', () => new THREE.SphereGeometry(0.26, LOW_DETAIL ? 4 : 5, LOW_DETAIL ? 2 : 3, 0, Math.PI * 2, 0, Math.PI * 0.6)), hairMat);
   hair.position.set(0, 1.96, 0.02);
   body.add(hair);
 
   const makeArm = (side) => {
     const arm = new THREE.Group();
-    const upper = new THREE.Mesh(G('armUpper', () => new THREE.CylinderGeometry(0.085, 0.105, 0.44, 4)), jerseyMat);
+    const upper = new THREE.Mesh(G('armUpper', () => new THREE.CylinderGeometry(0.085, 0.105, 0.44, LOW_DETAIL ? 3 : 4)), jerseyMat);
     upper.position.set(0, -0.22, 0);
     arm.add(upper);
-    const forearm = new THREE.Mesh(G('armFore', () => new THREE.CylinderGeometry(0.075, 0.085, 0.38, 4)), skinMat);
+    const forearm = new THREE.Mesh(G('armFore', () => new THREE.CylinderGeometry(0.075, 0.085, 0.38, LOW_DETAIL ? 3 : 4)), skinMat);
     forearm.position.set(0, -0.64, 0);
     arm.add(forearm);
     arm.position.set(side * 0.38, 1.34, 0);
@@ -219,10 +220,10 @@ export function createPlayerVisual(p, team) {
 
   const makeLeg = (side) => {
     const leg = new THREE.Group();
-    const thigh = new THREE.Mesh(G('thigh', () => new THREE.CylinderGeometry(0.13, 0.12, 0.44, 4)), shortsMat);
+    const thigh = new THREE.Mesh(G('thigh', () => new THREE.CylinderGeometry(0.13, 0.12, 0.44, LOW_DETAIL ? 3 : 4)), shortsMat);
     thigh.position.set(0, -0.22, 0);
     leg.add(thigh);
-    const shin = new THREE.Mesh(G('shin', () => new THREE.CylinderGeometry(0.105, 0.095, 0.42, 4)), sockMat);
+    const shin = new THREE.Mesh(G('shin', () => new THREE.CylinderGeometry(0.105, 0.095, 0.42, LOW_DETAIL ? 3 : 4)), sockMat);
     shin.position.set(0, -0.66, 0);
     leg.add(shin);
     const shoe = new THREE.Mesh(G('shoe', () => new THREE.BoxGeometry(0.20, 0.11, 0.34)), shoeMat);
@@ -246,8 +247,7 @@ export function createPlayerVisual(p, team) {
   }
 
   // Fake ground shadow for depth (cheap, mobile-friendly)
-  const shadowMesh = new THREE.Mesh(
-    G('pshadow', () => new THREE.CircleGeometry(0.42, 10)),
+  const shadowMesh =     new THREE.Mesh(G('pshadow', () => new THREE.CircleGeometry(0.42, LOW_DETAIL ? 8 : 10)),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
   );
   shadowMesh.rotation.x = -Math.PI / 2;
@@ -335,13 +335,13 @@ export function updatePlayerVisual(m, p, ball, time, dt, isActive) {
 
 export function createBallVisual() {
   const group = new THREE.Group();
-  const geo = new THREE.SphereGeometry(FIELD.ballRadius, 10, 6);
+  const geo = new THREE.SphereGeometry(FIELD.ballRadius, LOW_DETAIL ? 8 : 10, LOW_DETAIL ? 5 : 6);
   const mat = new THREE.MeshStandardMaterial({ map: makeBallTexture(), roughness: 0.45, metalness: 0.05 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   group.add(mesh);
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(FIELD.ballRadius * 1.9, 8),
+    new THREE.CircleGeometry(FIELD.ballRadius * 1.9, LOW_DETAIL ? 6 : 8),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -380,7 +380,7 @@ export function createPassMarker() {
   group.add(ring);
   const cone = new THREE.Mesh(
     new THREE.ConeGeometry(0.16, 0.3, 3),
-    new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.9 })
+    new THREE.MeshStandardMaterial({ color: '#facc15', transparent: true, opacity: 0.9 })
   );
   cone.position.y = 2.6;
   group.add(cone);
