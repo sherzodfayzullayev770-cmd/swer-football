@@ -304,33 +304,35 @@ export function buildStadium(scene, opts = {}) {
   const backMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.5, metalness: 0.2 });
   const netMat = new THREE.LineBasicMaterial({ color: '#e2f1ff', transparent: true, opacity: 0.6, depthWrite: false });
 
-  const addBar = (group, mat, x1, y1, z1, x2, y2, z2, radius = 0.11) => {
+  const postGeos = [];
+  const backGeos = [];
+  const addBar = (geos, x1, y1, z1, x2, y2, z2, radius = 0.11) => {
     const a = new THREE.Vector3(x1, y1, z1);
     const b = new THREE.Vector3(x2, y2, z2);
     const len = a.distanceTo(b);
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, lowDetail ? 6 : 8), mat);
-    mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    mesh.castShadow = true;
-    group.add(mesh);
+    const geo = new THREE.CylinderGeometry(radius, radius, len, lowDetail ? 6 : 8);
+    const pos = a.clone().add(b).multiplyScalar(0.5);
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    const m = new THREE.Matrix4().compose(pos, quat, new THREE.Vector3(1, 1, 1));
+    geo.applyMatrix4(m);
+    geos.push(geo);
   };
 
   for (const side of [-1, 1]) {
-    const goal = new THREE.Group();
     const gx = side * HX;
     const bx = gx + side * GD;
     const backTop = GH * 0.72;
     // Front frame
-    addBar(goal, postMat, gx, 0, -GW, gx, GH, -GW, 0.12);
-    addBar(goal, postMat, gx, 0, GW, gx, GH, GW, 0.12);
-    addBar(goal, postMat, gx, GH, -GW - 0.1, gx, GH, GW + 0.1, 0.12);
+    addBar(postGeos, gx, 0, -GW, gx, GH, -GW, 0.12);
+    addBar(postGeos, gx, 0, GW, gx, GH, GW, 0.12);
+    addBar(postGeos, gx, GH, -GW - 0.1, gx, GH, GW + 0.1, 0.12);
     // Back frame
-    addBar(goal, backMat, bx, 0, -GW, bx, backTop, -GW, 0.07);
-    addBar(goal, backMat, bx, 0, GW, bx, backTop, GW, 0.07);
-    addBar(goal, backMat, bx, backTop, -GW, bx, backTop, GW, 0.07);
-    addBar(goal, backMat, gx, 0.05, -GW, bx, 0.05, -GW, 0.06);
-    addBar(goal, backMat, gx, 0.05, GW, bx, 0.05, GW, 0.06);
-    addBar(goal, backMat, bx, 0.05, -GW, bx, 0.05, GW, 0.06);
+    addBar(backGeos, bx, 0, -GW, bx, backTop, -GW, 0.07);
+    addBar(backGeos, bx, 0, GW, bx, backTop, GW, 0.07);
+    addBar(backGeos, bx, backTop, -GW, bx, backTop, GW, 0.07);
+    addBar(backGeos, gx, 0.05, -GW, bx, 0.05, -GW, 0.06);
+    addBar(backGeos, gx, 0.05, GW, bx, 0.05, GW, 0.06);
+    addBar(backGeos, bx, 0.05, -GW, bx, 0.05, GW, 0.06);
     // Net grid
     const pts = [];
     const seg = (x1, y1, z1, x2, y2, z2) => pts.push(x1, y1, z1, x2, y2, z2);
@@ -366,8 +368,15 @@ export function buildStadium(scene, opts = {}) {
     }
     const netGeo = new THREE.BufferGeometry();
     netGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    goal.add(new THREE.LineSegments(netGeo, netMat));
-    root.add(goal);
+    root.add(new THREE.LineSegments(netGeo, netMat));
+  }
+  for (const [geos, mat, cast] of [[postGeos, postMat, !lowDetail], [backGeos, backMat, !lowDetail]]) {
+    if (!geos.length) continue;
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = cast;
+    root.add(mesh);
   }
 
   // ---------- Advertising boards ----------
@@ -673,7 +682,7 @@ export function buildStadium(scene, opts = {}) {
   key.position.set(20, 40, 16);
   key.target.position.set(0, 0, 0);
   key.castShadow = !lowDetail;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(512, 512);
   key.shadow.camera.left = -44;
   key.shadow.camera.right = 44;
   key.shadow.camera.top = 32;
