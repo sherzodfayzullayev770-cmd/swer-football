@@ -481,7 +481,7 @@ function clearPlayerModels() {
 function stickUpdate(e) {
   const base = $('stickBase');
   const knob = $('stickKnob');
-  const r = base.getBoundingClientRect();
+  const r = input.stickRect || base.getBoundingClientRect();
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   let dx = e.clientX - cx;
@@ -515,6 +515,7 @@ function setupJoystick() {
     if (input.stickPointerId !== null) return;
     input.stickPointerId = e.pointerId;
     try { zone.setPointerCapture(e.pointerId); } catch (_) { /* jim */ }
+    input.stickRect = $('stickBase').getBoundingClientRect();
     sounds.unlock();
     stickUpdate(e);
   });
@@ -525,6 +526,7 @@ function setupJoystick() {
   });
   const end = (e) => {
     if (e.pointerId !== input.stickPointerId) return;
+    input.stickRect = null;
     input.stickPointerId = null;
     input.stickAx = 0;
     input.stickAz = 0;
@@ -607,6 +609,7 @@ function resetInputs(resetStick = true) {
   input.passQueued = false;
   input.tackleQueued = false;
   if (resetStick) {
+    input.stickRect = null;
     input.stickPointerId = null;
     input.stickAx = 0;
     input.stickAz = 0;
